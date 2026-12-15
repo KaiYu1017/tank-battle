@@ -1,11 +1,224 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
-  <title>坦克大戰 - 後端測試頁</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TANK BATTLE ｜ 坦克大戰</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
 </head>
-<body>
-  <h1>坦克大戰伺服器運作正常！</h1>
-  <p>請點擊測試：<a href="/api/maps" target="_blank">查看關卡 API 資料</a></p>
+<!-- 正式整合時移除 data-preview，保留 editor.js 的編輯器功能 -->
+<body data-preview>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <symbol id="logo" viewBox="0 0 24 16">
+        <path d="M5 7V3h3V1h6v2h2v1h7v2h-7v1h4v2H1V7zM0 10h21v4h-2v2H2v-2H0z"/>
+        <path fill="#181b19" d="M3 12h3v2H3zm6 0h3v2H9zm6 0h3v2h-3z"/>
+      </symbol>
+      <symbol id="sound" viewBox="0 0 16 16"><path d="M0 6h3V4h2V2h2v12H5v-2H3v-2H0zm9-1h2v6H9zm3-3h2v2h-2zm2 2h2v8h-2zm-2 8h2v2h-2z"/></symbol>
+      <symbol id="play" viewBox="0 0 16 16"><path d="M3 1h2v2h3v2h3v2h3v2h-3v2H8v2H5v2H3z"/></symbol>
+      <symbol id="flag" viewBox="0 0 16 16"><path d="M1 1h8v2h6v8H8V9H3v6H1z"/></symbol>
+      <symbol id="edit" viewBox="0 0 16 16"><path d="M1 10h2V8h2V6h2V4h2v2h2v2h1v1h-2v2H8v2H6v2H1zm9-8h2V0h2v2h2v3h-2v2z" fill-rule="evenodd"/></symbol>
+      <symbol id="cup" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M3 1h10v2h3v5h-2v2h-3v1H9v2h4v2H3v-2h4v-2H5v-1H2V8H0V3h3zM2 5v2h2V5zm10 0v2h2V5z"/></symbol>
+      <symbol id="help" viewBox="0 0 16 16"><path d="M3 1h10v2h2v10h-2v2H3v-2H1V3h2zm0 2v10h10V3zm2 1h6v4H9v2H7V7h2V6H5zm2 7h2v1H7z" fill-rule="evenodd"/></symbol>
+    </defs>
+  </svg>
+  <header>
+    <div class="brand"><svg><use href="#logo"/></svg>TANK BATTLE</div>
+    <div class="tools">
+      <div class="account" id="auth-guest">
+        <button id="open-login-btn">會員登入</button>
+        <button id="open-register-btn">註冊</button>
+      </div>
+      <div class="account" id="auth-member" hidden>
+        <span id="current-username"></span>
+        <button id="logout-btn">登出</button>
+      </div>
+      <button id="soundBtn" aria-label="介面音效" aria-pressed="true"><svg><use href="#sound"/></svg></button>
+      <button id="fullscreenBtn" aria-label="切換全螢幕"><svg viewBox="0 0 16 16"><path d="M0 0h6v2H2v4H0zm10 0h6v6h-2V2h-4zM0 10h2v4h4v2H0zm14 0h2v6h-6v-2h4z"/></svg></button>
+    </div>
+  </header>
+  <main>
+    <section id="menuScreen">
+      <!-- 像素風景由數層獨立 SVG 組成，小螢幕可重新排列 -->
+      <div class="scene" aria-hidden="true">
+        <div class="sun"></div>
+        <svg class="hills" viewBox="0 0 400 120" preserveAspectRatio="none">
+          <path fill="#534f3f" d="M0 16h10v4h7v5h8v5h9v6h7v-3h10v-5h8v-3h7v6h9v4h8v6h10v5h14v5h34v9h104V43h30v-6h12v-6h10v-6h7v5h8v5h7v4h17v-6h12v-5h8v-5h8v-5h8v-5h8v-3h10V7h10v113H0z"/>
+          <path fill="#393c31" d="M0 31h15v4h12v7h12v5h12v3h14v-5h7v-4h8v4h10v6h7v4h10v5h26v7h122v-9h33v-6h18v-6h12v-4h10v-3h9v4h15v-6h15v-5h10v-6h9v-5h14v99H0z"/>
+          <g id="forest"></g>
+          <path fill="#171d18" d="M0 68h65v4h25v6h25v4h28v5h102v-4h31v-6h18v-5h15v-6h21v-5h19v-4h18v-7h33v70H0z"/>
+          <path fill="#0f1312" d="M0 75h13v3h29v3h28v3h24v5h13v3h20v5h16v3h100v-4h27v-6h20v-3h17v-5h11v-5h21v-3h15v-4h25v-5h21v55H0z"/>
+        </svg>
+        <svg class="banner" viewBox="0 0 64 72">
+          <path fill="#151916" d="M6 2h2v70H6zM5 1h4v3H5z"/>
+          <path fill="#ab4822" d="M8 6h15v2h9v3h13V9h9v6h-4v4h-4v3h5v5h5v4H41v2H29v-3H18v-2H8z"/>
+          <path fill="#e57b2b" d="M8 6h15v2h9v3h13V9h9v3H44v2H31v-3h-8V9H8z"/>
+          <path fill="#ffce70" d="M20 12h3v4h5v3h-3v5h-3v-2h-2v2h-3v-5h-3v-3h6z"/>
+        </svg>
+        <svg class="hero" viewBox="0 0 120 74">
+          <g fill="#0c100e">
+            <path d="M24 41V3h1v38zm5-11V14h1v16zm-9 9v-8h6v-6h10v-5h17v4h11v4h6v4h5v-2h26v-2h14v12h-14v-2H76v3h-6v4h10v4h7v5h4v10h-5v5h-7v4H13v-3H8v-5H4V54H1V43h7v-4z"/>
+          </g>
+          <path fill="#414c31" d="M24 40v-7h6v-5h33v3h4v11H24zM5 46h64v3h9v3h6v3H5z"/>
+          <path fill="#778342" d="M31 28h29v3H35v4h-6v6h-5v-8h7zM39 23h11v2H39zM5 45h60v3H10v5H5zM71 34h32v2H71zm33-3h8v6h-8z"/>
+          <path fill="#b5b85e" d="M31 28h15v2H31zM5 45h27v2H5zm99-14h8v2h-8zM25 33h5v2h-5z"/>
+          <path fill="#222b20" d="M40 32h10v3H40zm18 2h6v8h-6zM15 49h16v5H15zm20 0h22v5H35zM9 58h75v5h-5v4h-5v2H16v-3h-4v-3H9z"/>
+          <path fill="#ffb839" d="M67 49h7v4h-7zm-51 0h5v3h-5z"/>
+          <path fill="#616944" d="M9 57h73v2H9zm9 5h6v4h-6zm12 0h6v4h-6zm12 0h6v4h-6zm12 0h6v4h-6zm12 0h6v4h-6z"/>
+          <path fill="#ebe4ad" d="M44 36h6v2h-6zm2-2h2v6h-2z"/>
+        </svg>
+        <div id="sparks"></div>
+      </div>
+      <h1 aria-label="TANK BATTLE">
+        <svg viewBox="0 0 70 9" aria-hidden="true">
+          <path fill="#fff3d2" d="M0 0h6v2H4v7H2V2H0zM7 9V1h1V0h4v1h1v8h-2V6H9v3zm2-5h2V2H9zM14 9V0h2v2h1v2h1V0h2v9h-2V7h-1V5h-1v4zM21 0h2v3h1V2h1V0h2v3h-1v1h-1v1h1v1h1v3h-2V7h-1V6h-1v3h-2z" fill-rule="evenodd"/>
+          <path fill="#ffb428" fill-rule="evenodd" d="M31 0h5v1h1v3h-1v1h1v3h-1v1h-5zm2 2v2h2V2zm0 4v1h2V6zM38 9V1h1V0h4v1h1v8h-2V6h-2v3zm2-5h2V2h-2zM45 0h6v2h-2v7h-2V2h-2zm7 0h6v2h-2v7h-2V2h-2zm7 0h2v7h2v2h-4zM64 0h6v2h-4v2h3v1h-3v2h4v2h-6z"/>
+        </svg>
+      </h1>
+      <div class="subtitle" aria-hidden="true">坦克大戰</div>
+      <nav aria-label="主選單">
+        <button id="startBtn" class="primary"><svg><use href="#play"/></svg>開始遊戲</button>
+        <button id="levelsBtn"><svg><use href="#flag"/></svg>關卡選擇</button>
+        <button id="editorBtn"><svg><use href="#edit"/></svg>關卡編輯器</button>
+        <button id="scoresBtn"><svg><use href="#cup"/></svg>排行榜</button>
+        <button id="helpBtn"><svg><use href="#help"/></svg>操作說明</button>
+      </nav>
+      <footer><span><kbd>↑</kbd> <kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 確認</span><span><kbd>Esc</kbd> 返回</span></footer>
+    </section>
+
+    <section id="view-auth" class="page" hidden>
+      <h2>會員中心</h2>
+      <div class="panel stack">
+        <div class="row">
+          <button id="login-tab" aria-controls="login-form" aria-pressed="true">登入</button>
+          <button id="register-tab" aria-controls="register-form" aria-pressed="false">註冊</button>
+        </div>
+        <small class="previewOnly">介面預覽，請勿輸入真實帳密。</small>
+        <form id="login-form" class="stack" method="post">
+          <label>帳號<input id="login-username" name="username" autocomplete="username" required></label>
+          <label>密碼<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+          <button class="primary" type="submit">登入遊戲</button>
+        </form>
+        <form id="register-form" class="stack" method="post" hidden>
+          <label>帳號<input id="register-username" name="username" autocomplete="username" required></label>
+          <label>密碼<input id="register-password" name="password" type="password" autocomplete="new-password" required></label>
+          <button class="primary" type="submit">建立帳號</button>
+        </form>
+        <p id="auth-error" role="alert"></p>
+        <p id="auth-success" role="status"></p>
+        <button id="authBackBtn">返回主選單</button>
+      </div>
+    </section>
+    <section id="levelsScreen" class="page" hidden>
+      <h2>關卡選擇</h2>
+      <div class="panel split">
+        <div id="mapPreview" class="grid" aria-label="地圖縮圖"></div>
+        <div class="stack">
+          <label>難度篩選<select id="difficultyFilter"><option value="">全部難度</option><option value="easy">簡單</option><option value="normal">普通</option><option value="hard">困難</option></select></label>
+          <label>選擇關卡<select id="mapSelect"></select></label>
+          <dl><dt>作者</dt><dd id="mapAuthor"></dd><dt>難度</dt><dd id="mapDifficulty"></dd><dt>敵人數量</dt><dd id="mapEnemies"></dd></dl>
+          <button id="playMapBtn" class="primary">開始遊戲</button>
+          <button id="edit-preview-btn" class="previewOnly">預覽修改關卡</button>
+          <button id="levelsBackBtn">返回主選單</button>
+        </div>
+      </div>
+    </section>
+    <section id="gameScreen" class="page" hidden>
+      <h2 id="levelName">經典第一關</h2>
+      <div class="panel split">
+        <div id="battlefield" class="grid" aria-label="戰場"></div>
+        <aside class="stack">
+          <h3>戰況資訊</h3>
+          <dl>
+            <dt>生命值</dt><dd id="lives">3</dd>
+            <dt>目前分數</dt><dd id="score">000000</dd>
+            <dt>剩餘敵人</dt><dd id="enemiesLeft">6</dd>
+            <dt>遊戲時間</dt><dd id="gameTime">00:00</dd>
+          </dl>
+          <button class="primary" id="pauseBtn">暫停遊戲</button>
+          <button id="gameBackBtn">返回主選單</button>
+          <small class="previewOnly">展示模式 · 暫停可預覽勝敗</small>
+        </aside>
+      </div>
+    </section>
+    <section id="editorScreen" class="page" hidden>
+      <h2 id="editor-title">新增關卡</h2>
+      <div class="panel split">
+        <div class="stack">
+          <div id="editorGrid" class="grid" aria-label="編輯地圖"></div>
+          <div class="row"><button id="undoBtn">復原</button><button id="redoBtn">重做</button><button id="clearBtn">清空</button></div>
+        </div>
+        <div id="editorForm">
+          <form class="stack" id="editor-form" novalidate>
+            <h3>地形素材</h3>
+            <div id="palette"></div>
+            <label>關卡名稱<input id="editorName" required maxlength="30" placeholder="輸入關卡名稱"></label>
+            <span id="editorAuthor" hidden></span>
+            <div class="row">
+              <label>難度<select id="editorDifficulty"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option></select></label>
+              <label>敵人數量<input id="enemyCount" type="number" min="1" value="6" required></label>
+            </div>
+            <div class="row"><button type="submit" class="primary" id="saveBtn">儲存</button><button type="button" id="loadBtn">載入</button></div>
+            <button type="button" id="new-map-btn">新增空白關卡</button>
+            <small id="editorStatus" role="status">拖曳繪製，選空地可擦除</small>
+            <button type="button" id="editorBackBtn">返回主選單</button>
+          </form>
+        </div>
+      </div>
+    </section>
+    <section id="scoresScreen" class="page" hidden>
+      <h2>排行榜</h2>
+      <div class="panel stack">
+        <div class="scroll"><table>
+          <thead><tr><th>排名</th><th>玩家名稱</th><th>關卡名稱</th><th>分數</th><th>遊戲時間</th><th>日期</th></tr></thead>
+          <tbody id="scoreRows"></tbody>
+        </table></div>
+        <small class="previewOnly">展示成績 · 小螢幕可左右滑動</small>
+        <button id="scoresBackBtn">返回主選單</button>
+      </div>
+    </section>
+    <section id="helpScreen" class="page" hidden>
+      <h2>操作說明</h2>
+      <div class="panel stack">
+        <h3>守住基地，擊退所有敵人！</h3>
+        <dl><dt>移動與轉向</dt><dd>方向鍵 / WASD</dd><dt>射擊</dt><dd>空白鍵</dd><dt>暫停 / 繼續</dt><dd>Esc</dd></dl>
+        <p>在關卡編輯器選擇地形，點擊或拖曳格子繪製地圖。選擇空地可擦除地形。</p>
+        <small class="previewOnly">遊戲按鍵為暫定配置，本版僅展示畫面。</small>
+        <button id="helpBackBtn" class="primary">返回主選單</button>
+      </div>
+    </section>
+  </main>
+  <dialog id="pauseDialog" aria-labelledby="pauseTitle">
+    <div class="stack">
+      <h2 id="pauseTitle">遊戲暫停</h2>
+      <button id="resumeBtn" class="primary">繼續遊戲</button>
+      <div class="row previewOnly"><button id="winDemo">預覽勝利</button><button id="loseDemo">預覽失敗</button></div>
+      <button id="pauseBackBtn">返回主選單</button>
+    </div>
+  </dialog>
+  <dialog id="result-dialog" aria-labelledby="resultTitle">
+    <div class="stack" id="resultDialog">
+      <h2 id="resultTitle">戰鬥勝利</h2>
+      <dl>
+        <dt>關卡名稱</dt><dd id="result-map-name"></dd>
+        <dt>最終分數</dt><dd id="resultScore"></dd>
+        <dt>遊戲時間</dt><dd id="resultTime"></dd>
+      </dl>
+      <button class="primary" id="submit-score-btn"><span id="recordBtn">登錄成績</span></button>
+      <small class="previewOnly">僅預覽排行榜，不會上傳成績。</small>
+      <button id="retryBtn">再玩一次</button>
+      <button id="resultBackBtn">返回主選單</button>
+    </div>
+  </dialog>
+  <!-- 舊暱稱介面只保留 ID，方便比對舊版選擇器，不再收集暱稱。 -->
+  <div id="nameDialog" hidden inert>
+    <div id="nameForm">
+      <span id="nameTitle"></span><span id="playerName"></span>
+      <span id="submitBtn"></span><span id="cancelBtn"></span>
+    </div>
+  </div>
+  <script type="module" src="js/editor.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>
