@@ -1,0 +1,184 @@
+* {box-sizing:border-box}
+:root {
+  color-scheme:dark;
+  --gold:#ffbb37;
+  --ink:#0c0f0e;
+  --bar:64px;
+  --board:min(56vw, 65svh, 610px);
+  font: bold 17px "Microsoft JhengHei",system-ui,sans-serif;
+  color:#faf6de;
+  background:#111511;
+}
+body,h1,h2,h3,dl,dd,p {margin:0}
+[hidden],body:not([data-preview]) .previewOnly {display:none!important}
+svg {display:block;fill:currentColor;shape-rendering:crispEdges}
+.symbols {position:absolute;width:0;height:0}
+header,.brand,.tools,footer,.row,.subtitle {display:flex;align-items:center}
+header {
+  position:relative;z-index:1;justify-content:space-between;
+  height:var(--bar);padding:0 4vw;background:#141815;border-bottom:2px solid #31362e;
+}
+.brand {gap:12px;font:1000 19px "Arial Black",monospace;letter-spacing:1px}
+.brand svg {width:40px;height:28px;color:var(--gold)}
+.tools,.row {gap:12px}
+.tools button {width:40px;min-height:36px;padding:9px;background:#242924;box-shadow:0 0 0 2px #090c0b,inset 0 0 0 2px #43483d}
+.tools svg {width:18px;height:18px;margin:auto}
+.account {display:flex;align-items:center;gap:10px}
+.account button {width:auto;padding:6px 12px;font-size:15px}
+#open-login-btn,#current-username {color:var(--gold)}
+#current-username {max-width:min(30vw,220px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-auth .panel {width:400px}
+#view-auth [aria-pressed=true] {color:var(--gold);box-shadow:inset 0 -4px var(--gold),0 0 0 3px var(--ink)}
+#auth-error:empty,#auth-success:empty {display:none}
+#auth-error,#editorStatus[data-state=error] {color:#ff997c}
+#auth-success,#editorStatus[data-state=success] {color:#b7e985}
+#view-auth p,#editorStatus {font-size:15px;overflow-wrap:anywhere}
+#soundBtn[aria-pressed=false]::after {content:"";position:absolute;width:26px;height:3px;background:#ff733b;transform:rotate(-45deg);left:7px;top:17px}
+button,input,select {font:inherit;color:inherit;border:none;border-radius:0}
+button {
+  cursor:pointer;position:relative;min-height:44px;padding:7px 12px;
+  background:#394330;letter-spacing:.08em;text-shadow:0 2px #13170e;
+  box-shadow:inset 0 3px #647051,inset 0 -4px #23291e,0 0 0 3px var(--ink),0 4px var(--ink);
+  transition:transform .1s,filter .12s;
+}
+button.primary,#palette [aria-pressed=true] {
+  background:var(--gold);color:#261c0e;text-shadow:0 1px #ffe885;
+  box-shadow:inset 0 4px #ffe585,inset 0 -5px #c57415,0 0 0 3px var(--ink),0 4px var(--ink);
+}
+button:hover:enabled {filter:brightness(1.22);transform:translateY(-2px)}
+button:active:enabled {transform:translateY(3px);filter:brightness(.95)}
+button:disabled {opacity:.45;cursor:default}
+:focus-visible {outline:3px solid #fff4b7;outline-offset:4px}
+
+/* 主畫面以視窗高度控制標題及按鈕間距 */
+#menuScreen {
+  position:relative;isolation:isolate;overflow:hidden;
+  min-height:calc(100svh - var(--bar));display:flex;flex-direction:column;
+  align-items:center;justify-content:center;padding:5vh 0 10vh;
+}
+h1 {width:min(75vw,97svh,940px);filter:drop-shadow(0 .055em #a59368) drop-shadow(0 .07em #171812) drop-shadow(0 .045em #090b09);font-size:min(10vw,13svh)}
+h1 svg {width:100%;overflow:visible}
+.subtitle {margin:clamp(18px,3vh,36px) 0 clamp(22px,4.6vh,54px);gap:18px;color:#efcb74;letter-spacing:.48em;font-size:clamp(16px,2.5vh,26px);text-shadow:2px 2px #111}
+.subtitle::before,.subtitle::after {content:"";width:64px;height:3px;background:#b69b55;box-shadow:0 3px #171b16}
+.subtitle::after {margin-left:-.48em}
+nav,.stack {display:flex;flex-direction:column}
+nav {gap:clamp(13px,1.95vh,22px);width:min(76vw,43vh,410px);min-width:min(272px,78vw)}
+nav button {
+  min-height:clamp(45px,7vh,74px);font-size:clamp(19px,2.7vh,29px);
+  letter-spacing:.18em;background:#384130;
+  border-inline:4px solid #505940;
+}
+nav button.primary {border-color:#ffc94e}
+nav svg {position:absolute;width:1.06em;height:1.06em;left:9%;top:50%;transform:translateY(-50%);color:#cad39f}
+nav .primary svg {color:inherit}
+nav button::after {content:"";position:absolute;top:calc(50% - 7px);right:9%;width:12px;height:14px;background:currentColor;clip-path:polygon(0 0,50% 0,50% 25%,75% 25%,75% 40%,100% 40%,100% 60%,75% 60%,75% 75%,50% 75%,50% 100%,0 100%,0 75%,25% 75%,25% 60%,50% 60%,50% 40%,25% 40%,25% 25%,0 25%);opacity:0}
+nav :is(.primary,:hover,:focus-visible)::after {opacity:1}
+footer {position:absolute;bottom:3vh;gap:25px;font-size:14px;color:#c5c6af}
+kbd {font: bold 14px monospace;border:2px solid #626959;padding:2px 6px;background:#222820;color:#ede9d8;box-shadow:0 2px #434b3d}
+
+/* 遠景、落日和前景 */
+.scene {position:absolute;inset:0;z-index:-1;background:linear-gradient(#171c1c 7%,#303831 38%,#856138 61%,#e6903d 72%,#101411 73%)}
+.scene::after {content:"";position:absolute;inset:0;background:repeating-linear-gradient(transparent 0 3px,#0001 3px 4px);pointer-events:none}
+.scene svg,.sun,#sparks i {position:absolute}
+.sun {width:min(14vw,23vh);aspect-ratio:1;left:79%;bottom:34%;transform:translateX(-50%);background:#ffbf56;box-shadow:0 0 95px 50px #ff8d2922;clip-path:polygon(30% 0,70% 0,70% 5%,80% 5%,80% 10%,85% 10%,85% 15%,90% 15%,90% 20%,95% 20%,95% 30%,100% 30%,100% 55%,0 55%,0 58%,100% 58%,100% 67%,0 67%,0 72%,96% 72%,96% 80%,5% 80%,5% 85%,88% 85%,88% 95%,17% 95%,17% 80%,0 80%,0 30%,5% 30%,5% 20%,10% 20%,10% 15%,15% 15%,15% 10%,20% 10%,20% 5%,30% 5%)}
+.hills {bottom:0;width:100%;height:49%}
+.hero {width:min(34vw,58vh);bottom:14%;left:2%}
+.banner {width:min(14vw,21vh);bottom:19%;right:5%}
+#sparks i {background:#ffc04b;box-shadow:0 0 6px #ff7b22;animation:float 5s infinite alternate ease-in-out}
+@keyframes float {to {translate:5px -16px;opacity:.18}}
+
+/* 共用面板與表單 */
+main {background:repeating-linear-gradient(135deg,#171c18 0 10px,#191e1a 10px 20px)}
+.page {min-height:calc(100svh - var(--bar));padding:28px 16px 40px;display:grid;justify-items:center;align-content:center;gap:20px}
+h2,h3 {color:var(--gold);letter-spacing:.16em;text-align:center;text-shadow:0 3px #100f0a}
+h2 {font-size:clamp(24px,4vh,40px);overflow-wrap:anywhere;max-width:90vw}
+h3 {font-size:20px}
+.panel,dialog {
+  max-width:100%;min-width:0;background:#232a21;padding:clamp(16px,2.2vw,30px);
+  border:3px solid #525e44;box-shadow:0 0 0 4px var(--ink),0 9px var(--ink),inset 0 0 0 3px #161b14;
+}
+.split {display:grid;grid-template-columns:var(--board) minmax(240px,300px);align-items:center;gap:28px}
+.stack {gap:16px;min-width:0}
+.row>* {flex:1;min-width:0}
+label,small {font-size:15px;color:#cbd1b4}
+input,select {display:block;width:100%;margin-top:5px;padding:8px;background:#141912;border:2px solid #576148;color:white;font-size:16px}
+dl {display:grid;grid-template-columns:auto 1fr;gap:14px;padding:18px 12px;background:#151a14;color:#c2c9ac}
+dd {text-align:right;color:#ffd066;overflow-wrap:anywhere}
+#helpScreen .panel {width:460px;line-height:1.7}
+dialog {width:min(380px,90vw);color:inherit}
+dialog::backdrop {background:#080c09cb}
+#result-dialog.loss h2,#resultDialog.loss h2 {color:#ff7549}
+.scroll {overflow:auto}
+table {border-collapse:collapse;white-space:nowrap;text-align:center}
+td,th {padding:14px clamp(10px,2vw,32px);border-bottom:2px solid #414a37}
+th {background:#151913;color:#c4cea8}
+tbody tr:nth-child(1) {color:#ffca46;background:#423924}
+tbody tr:nth-child(2) {color:#d6e6f9;background:#303942}
+tbody tr:nth-child(3) {color:#ffac77;background:#402e23}
+tbody tr:nth-child(-n+3) td:first-child {font-size:22px;text-shadow:2px 2px #161911}
+
+/* 每個格子共用地形編號，縮圖和工具列也使用相同樣式 */
+.grid {display:grid;grid-template:repeat(13,1fr)/repeat(13,1fr);aspect-ratio:1;width:100%;background:#111410;box-shadow:0 0 0 4px #090b09}
+#mapPreview {width:min(100%,420px);justify-self:center}
+.tile {display:block;min-width:0;min-height:0;position:relative}
+.tile[data-tile="0"] {background:#171a17}
+.tile[data-tile="1"] {background:linear-gradient(90deg,#54291c 7%,transparent 7% 94%,#54291c 94%) 0 0/100% 50% no-repeat,linear-gradient(90deg,transparent 44%,#54291c 44% 56%,transparent 56%) bottom/100% 50% no-repeat,repeating-linear-gradient(#ee995e 0 8%,#ac5034 8% 40%,#54291c 40% 50%)}
+.tile[data-tile="2"] {background:#899494;border:2px solid #343d40;box-shadow:inset 4px 4px #cdd3ca,inset -4px -4px #596466}
+.tile[data-tile="3"] {background:repeating-linear-gradient(0deg,#215e89 0 18%,#428eba 18% 27%,#76cad5 27% 32%)}
+.tile[data-tile="4"] {background:conic-gradient(#648b35 25%,#375820 0 50%,#86a739 0 75%,#476e2e 0) 0 0/40% 40%}
+.tile[data-tile="9"] {background:#ebb340}
+.tile[data-tile="9"]::before {content:"";position:absolute;inset:15%;background:#402719;clip-path:polygon(0 10%,35% 30%,35% 0,65% 0,65% 30%,100% 10%,100% 60%,50% 100%,0 60%)}
+.tile svg {position:absolute;inset:10%;width:80%;height:80%;color:#ffba2d}
+.tile.enemy svg {color:#ed6542;transform:rotate(180deg)}
+#editorGrid {touch-action:none;cursor:crosshair;user-select:none}
+#editorGrid .tile {outline:1px solid #ffffff18;outline-offset:-1px}
+#editorGrid .tile:hover {outline:2px solid var(--gold);outline-offset:-2px}
+#palette {display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#palette button {font-size:14px;padding:7px 0}
+#palette .tile {width:24px;height:24px;margin:0 auto 3px}
+#editorForm {min-width:0}
+#editor-form {gap:12px}
+#editor-form button {padding-inline:4px}
+@media(min-width:721px) and (max-height:860px) {
+  #editorScreen {--board:clamp(300px,100svh - 262px,48vw);padding-block:12px 18px;gap:10px}
+  #editorScreen .panel {padding:16px}
+  #editor-form {gap:10px}
+  #editor-form button {min-height:38px}
+  #palette button {padding:4px 0}
+  #editor-form input,#editor-form select {padding:6px}
+}
+@media(max-width:900px) {
+  :root {--board:min(49vw,62svh)}
+}
+@media(max-width:720px) {
+  :root {--bar:54px;--board:min(100%,440px)}
+  .brand {font-size:15px;gap:7px}
+  .brand svg {width:31px}
+  .split {grid-template-columns:1fr;width:min(100%,480px)}
+  .page {grid-template-columns:100%;align-content:start}
+  .panel {padding:16px}
+  h1 {width:90vw}
+  footer {gap:12px;font-size:12px}
+  kbd {font-size:12px;padding:2px 4px}
+  .hero {width:42vw;bottom:8%}
+  .banner {bottom:10%;right:1%}
+  .sun {left:94%;width:27vw}
+  nav {width:min(65vw,320px);min-width:240px}
+  #menuScreen {padding-bottom:16vh}
+}
+@media(max-width:560px) {
+  .brand {font-size:0;gap:0}
+  .account,.tools {gap:7px}
+  .account button {padding-inline:7px;font-size:14px}
+  #current-username {max-width:27vw;font-size:14px}
+}
+@media(max-height:600px) {
+  :root {--bar:50px}
+  #menuScreen {padding:24px 0 60px}
+  footer {bottom:16px}
+  h1 {max-width:490px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #sparks i {animation:none}
+  button {transition:none}
+}
