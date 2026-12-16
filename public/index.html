@@ -96,12 +96,13 @@
         </div>
         <small class="previewOnly">介面預覽，請勿輸入真實帳密。</small>
         <form id="login-form" class="stack" method="post">
-          <label>帳號<input id="login-username" name="username" autocomplete="username" required></label>
+          <label>信箱<input id="login-email" name="email" type="email" autocomplete="email" required></label>
           <label>密碼<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
           <button class="primary" type="submit">登入遊戲</button>
         </form>
         <form id="register-form" class="stack" method="post" hidden>
-          <label>帳號<input id="register-username" name="username" autocomplete="username" required></label>
+          <label>帳號<input id="register-username" name="username" autocomplete="username" maxlength="20" pattern=".*\S.*" required></label>
+          <label>信箱<input id="register-email" name="email" type="email" autocomplete="email" required></label>
           <label>密碼<input id="register-password" name="password" type="password" autocomplete="new-password" required></label>
           <button class="primary" type="submit">建立帳號</button>
         </form>
@@ -115,10 +116,12 @@
       <div class="panel split">
         <div id="mapPreview" class="grid" aria-label="地圖縮圖"></div>
         <div class="stack">
-          <label>難度篩選<select id="difficultyFilter"><option value="">全部難度</option><option value="easy">簡單</option><option value="normal">普通</option><option value="hard">困難</option></select></label>
+          <label>難度篩選<select id="difficultyFilter"><option value="">全部難度</option><option value="easy">簡單</option><option value="medium">普通</option><option value="hard">困難</option></select></label>
           <label>選擇關卡<select id="mapSelect"></select></label>
           <dl><dt>作者</dt><dd id="mapAuthor"></dd><dt>難度</dt><dd id="mapDifficulty"></dd><dt>敵人數量</dt><dd id="mapEnemies"></dd></dl>
           <button id="playMapBtn" class="primary">開始遊戲</button>
+          <button type="button" id="editMapBtn" hidden>編輯關卡</button>
+          <button type="button" id="deleteMapBtn" hidden>刪除關卡</button>
           <button id="edit-preview-btn" class="previewOnly">預覽修改關卡</button>
           <button id="levelsBackBtn">返回主選單</button>
         </div>
@@ -153,11 +156,11 @@
           <form class="stack" id="editor-form" novalidate>
             <h3>地形素材</h3>
             <div id="palette"></div>
-            <label>關卡名稱<input id="editorName" required maxlength="30" placeholder="輸入關卡名稱"></label>
+            <label>關卡名稱<input id="editorName" required maxlength="20" placeholder="輸入關卡名稱"></label>
             <span id="editorAuthor" hidden></span>
             <div class="row">
-              <label>難度<select id="editorDifficulty"><option value="easy">簡單</option><option value="normal" selected>普通</option><option value="hard">困難</option></select></label>
-              <label>敵人數量<input id="enemyCount" type="number" min="1" value="6" required></label>
+              <label>難度<select id="editorDifficulty"><option value="easy">簡單</option><option value="medium" selected>普通</option><option value="hard">困難</option></select></label>
+              <label>敵人數量<input id="enemyCount" type="number" min="3" max="20" value="6" required></label>
             </div>
             <div class="row"><button type="submit" class="primary" id="saveBtn">儲存</button><button type="button" id="loadBtn">載入</button></div>
             <button type="button" id="new-map-btn">新增空白關卡</button>
