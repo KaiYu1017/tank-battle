@@ -1,5 +1,4 @@
-// 舊版 api.js 尚未匯出 updateMap，使用命名空間避免整個模組載入失敗。
-import * as api from './api.js';
+import { createMap, updateMap } from './api.js';
 
 const preview = document.body.hasAttribute('data-preview');
 const byId = id => document.getElementById(id);
@@ -133,7 +132,8 @@ export function loadMap(map) {
   stroke = null;
   setMode(null);
   byId('editorName').value = map.name ?? '';
-  byId('editorDifficulty').value = map.difficulty ?? 'normal';
+  // 舊版草稿用 normal，新版資料庫的普通難度為 medium。
+  byId('editorDifficulty').value = !map.difficulty || map.difficulty === 'normal' ? 'medium' : map.difficulty;
   byId('enemyCount').value = map.enemyCount ?? 6;
   grid = structuredClone(map.grid);
   undo.length = redo.length = 0;
@@ -146,6 +146,16 @@ export function loadMapForEdit(mapData) {
   if (id == null || !String(id).trim()) throw new Error('修改關卡需要關卡 ID');
   loadMap(mapData);
   setMode(id);
+}
+
+// 選中的關卡及切頁方式由呼叫端提供，避免另存一份關卡狀態。
+export function bindMapEditor(getSelectedMap, showEditor) {
+  byId('editMapBtn').onclick = () => {
+    const map = getSelectedMap();
+    if (!map) return;
+    loadMapForEdit(map);
+    showEditor();
+  };
 }
 
 export function resetEditor() {
@@ -167,9 +177,10 @@ byId('editor-form').onsubmit = async event => {
   if (saving) return;
   const data = getMapData();
   if (!data.name) return message('請填寫關卡名稱', 'error');
+  if (data.name.length > 20) return message('關卡名稱最多 20 個字元', 'error');
   if (!data.difficulty) return message('請選擇難度', 'error');
-  if (!Number.isSafeInteger(data.enemyCount) || data.enemyCount < 1) {
-    return message('敵人數量必須是正整數', 'error');
+  if (!Number.isSafeInteger(data.enemyCount) || data.enemyCount < 3 || data.enemyCount > 20) {
+    return message('敵人數量必須是 3 到 20 的整數', 'error');
   }
   if (!isGridValid(data.grid)) return message('地圖必須為有效的 13 × 13 格式', 'error');
 
@@ -184,11 +195,7 @@ byId('editor-form').onsubmit = async event => {
       message('已儲存本機草稿，未上傳', 'success');
       return;
     }
-    if (id !== null && typeof api.updateMap !== 'function') {
-      message('目前 API 尚未支援修改關卡', 'error');
-      return;
-    }
-    const saved = id === null ? await api.createMap(data) : await api.updateMap(id, data);
+    const saved = id === null ? await createMap(data) : await updateMap(id, data);
     // 等待回應期間可能已開啟別張地圖。
     if (version !== editorVersion) return;
     const savedId = saved?._id ?? saved?.id;
@@ -280,12 +287,12 @@ function setupPreview() {
   ].map(row => Array.from(row, Number));
   const maps = [
     { id:'map-01', name:'經典第一關', author:'System', difficulty:'easy', enemyCount:6, grid:classic },
-    { id:'demo-2', name:'渡河行動', author:'Demo', difficulty:'normal', enemyCount:9,
+    { id:'demo-2', name:'渡河行動', author:'Demo', difficulty:'medium', enemyCount:9,
       grid:classic.map((row, i) => i === 6 ? [3,3,0,3,3,3,0,3,3,3,0,3,3] : row) },
     { id:'demo-3', name:'鋼鐵要塞', author:'Demo', difficulty:'hard', enemyCount:12,
       grid:classic.map((row, i) => row.map(n => i < 10 && n === 1 ? 2 : n)) }
   ];
-  const levels = { easy:'簡單', normal:'普通', hard:'困難' };
+  const levels = { easy:'簡單', medium:'普通', hard:'困難' };
   let current = maps[0];
   const filter = byId('difficultyFilter');
   const select = byId('mapSelect');
@@ -305,11 +312,8 @@ function setupPreview() {
   filter.onchange();
 
   message('展示模式 · 僅存一份本機草稿');
-  byId('edit-preview-btn').onclick = () => {
-    previewMap();
-    loadMapForEdit(current);
-    show('editor');
-  };
+  bindMapEditor(() => maps.find(map => map.id === select.value), () => show('editor'));
+  byId('edit-preview-btn').onclick = () => byId('editMapBtn').click();
   byId('loadBtn').onclick = () => {
     try {
       const draft = localStorage.getItem(draftKey);
@@ -329,7 +333,9 @@ function setupPreview() {
     byId(tab + '-form').onsubmit = event => {
       event.preventDefault();
       const form = event.currentTarget;
-      const username = form.elements.username.value.trim();
+      const username = tab === 'register'
+        ? form.elements.username.value.trim()
+        : form.elements.email.value.split('@')[0];
       setAuthView(tab);
       if (!username) {
         byId('auth-error').textContent = '帳號不可空白';
