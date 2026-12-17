@@ -18,6 +18,7 @@ const livesEl = document.getElementById('lives');
 const scoreEl = document.getElementById('score');
 const enemiesLeftEl = document.getElementById('enemiesLeft');
 const gameTimeEl = document.getElementById('gameTime');
+const pauseBtn = document.getElementById('pauseBtn');
 
 const openLoginBtn = document.getElementById('open-login-btn');
 const openRegisterBtn = document.getElementById('open-register-btn');
@@ -38,11 +39,30 @@ const editMapBtn = document.getElementById('editMapBtn');
 const deleteMapBtn = document.getElementById('deleteMapBtn');
 
 const scoreRowsEl = document.getElementById('scoreRows');
+
+const pauseDialog = document.getElementById('pauseDialog');
+const resumeBtn = document.getElementById('resumeBtn');
+
 const resultDialog = document.getElementById('result-dialog');
+const resultDialogContent = document.getElementById('resultDialog');
+const resultTitleEl = document.getElementById('resultTitle');
 const resultMapNameEl = document.getElementById('result-map-name');
-const resultSummaryEl = document.getElementById('result-summary');
-const submitScoreBtn = document.getElementById('submitScoreBtn');
-const resultMessageEl = document.getElementById('result-message');
+const resultScoreEl = document.getElementById('resultScore');
+const resultTimeEl = document.getElementById('resultTime');
+const submitScoreBtn = document.getElementById('submit-score-btn');
+const recordBtnEl = document.getElementById('recordBtn');
+const retryBtn = document.getElementById('retryBtn');
+
+let resultMessageEl = document.getElementById('result-message');
+if (!resultMessageEl && resultDialogContent && submitScoreBtn) {
+  resultMessageEl = document.createElement('p');
+  resultMessageEl.id = 'result-message';
+  resultMessageEl.setAttribute('role', 'status');
+  resultMessageEl.style.margin = '0';
+  resultMessageEl.style.textAlign = 'center';
+  resultMessageEl.style.fontSize = '0.9rem';
+  submitScoreBtn.insertAdjacentElement('afterend', resultMessageEl);
+}
 
 let currentUser = null;
 let mapsList = [];
@@ -51,30 +71,48 @@ let lastResult = null;
 
 const DIFFICULTY_LABELS = {
   easy: '簡單',
+  normal: '普通',
   medium: '普通',
   hard: '困難'
 };
 
-function openDialog() {
-  if (!resultDialog) return;
-  if (typeof resultDialog.showModal === 'function') {
-    if (!resultDialog.open) {
-      resultDialog.showModal();
+function formatScore(score) {
+  const val = Math.max(0, Math.floor(Number(score) || 0));
+  return String(val).padStart(6, '0');
+}
+
+function formatTime(totalSeconds) {
+  const sec = Math.max(0, Math.floor(Number(totalSeconds) || 0));
+  const mins = Math.floor(sec / 60);
+  const rem = sec % 60;
+  return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+function openDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.showModal === 'function') {
+    if (!dialog.open) {
+      dialog.showModal();
     }
   } else {
-    resultDialog.hidden = false;
+    dialog.hidden = false;
   }
 }
 
-function closeResultDialog() {
-  if (!resultDialog) return;
-  if (typeof resultDialog.close === 'function') {
-    if (resultDialog.open) {
-      resultDialog.close();
+function closeDialog(dialog) {
+  if (!dialog) return;
+  if (typeof dialog.close === 'function') {
+    if (dialog.open) {
+      dialog.close();
     }
   } else {
-    resultDialog.hidden = true;
+    dialog.hidden = true;
   }
+}
+
+function closeAllDialogs() {
+  closeDialog(pauseDialog);
+  closeDialog(resultDialog);
   if (resultMessageEl) {
     resultMessageEl.textContent = '';
   }
@@ -88,29 +126,44 @@ function clearAuthMessages() {
 const engine = new GameEngine(battlefield, {
   onHudUpdate({ lives, score, enemiesLeft, timeSeconds }) {
     if (livesEl) livesEl.textContent = String(lives);
-    if (scoreEl) scoreEl.textContent = String(score);
+    if (scoreEl) scoreEl.textContent = formatScore(score);
     if (enemiesLeftEl) enemiesLeftEl.textContent = String(enemiesLeft);
-    if (gameTimeEl) gameTimeEl.textContent = String(timeSeconds);
+    if (gameTimeEl) gameTimeEl.textContent = formatTime(timeSeconds);
   },
   onPauseChange(paused) {
     if (paused) {
-      if (resultMapNameEl) resultMapNameEl.textContent = currentMap?.name || '預設關卡';
-      if (resultSummaryEl) resultSummaryEl.textContent = '遊戲已暫停';
-      if (submitScoreBtn) submitScoreBtn.hidden = true;
-      openDialog();
+      engine.pressedKeys?.clear();
+      openDialog(pauseDialog);
     } else {
-      closeResultDialog();
+      closeDialog(pauseDialog);
     }
   },
   onGameOver({ win, score, timeSeconds }) {
     lastResult = { win, score, timeSeconds };
-    if (resultMapNameEl) resultMapNameEl.textContent = currentMap?.name || '預設關卡';
-    if (resultSummaryEl) {
-      resultSummaryEl.textContent = `${win ? '勝利' : '失敗'}｜得分：${score}｜時間：${timeSeconds}s`;
+    if (resultTitleEl) {
+      resultTitleEl.textContent = win ? '戰鬥勝利' : '戰鬥失敗';
     }
-    if (submitScoreBtn) submitScoreBtn.hidden = false;
-    if (resultMessageEl) resultMessageEl.textContent = '';
-    openDialog();
+    if (resultMapNameEl) {
+      resultMapNameEl.textContent = currentMap?.name || '預設關卡';
+    }
+    if (resultScoreEl) {
+      resultScoreEl.textContent = formatScore(score);
+    }
+    if (resultTimeEl) {
+      resultTimeEl.textContent = formatTime(timeSeconds);
+    }
+    if (submitScoreBtn) {
+      submitScoreBtn.hidden = false;
+      submitScoreBtn.disabled = false;
+    }
+    if (recordBtnEl) {
+      recordBtnEl.textContent = '登錄成績';
+    }
+    if (resultMessageEl) {
+      resultMessageEl.textContent = '';
+    }
+    closeDialog(pauseDialog);
+    openDialog(resultDialog);
   }
 });
 
@@ -133,7 +186,13 @@ async function refreshUser() {
 }
 
 function updateAuthorActions() {
-  const isOwner = Boolean(currentUser && currentMap && currentUser.id === currentMap.creatorId);
+  const isOwner = Boolean(
+    currentUser &&
+    currentMap &&
+    !currentMap.isSystem &&
+    currentMap.creatorId &&
+    currentUser.id === currentMap.creatorId
+  );
   if (editMapBtn) editMapBtn.hidden = !isOwner;
   if (deleteMapBtn) deleteMapBtn.hidden = !isOwner;
 }
@@ -152,17 +211,28 @@ function renderMapDetail(map) {
   if (mapPreview) {
     drawGrid(mapPreview, currentMap.grid || DEFAULT_MAP);
   }
-  if (mapAuthorEl) mapAuthorEl.textContent = currentMap.authorName || currentMap.creatorName || currentMap.creatorId || '未知';
-  if (mapDifficultyEl) mapDifficultyEl.textContent = DIFFICULTY_LABELS[currentMap.difficulty] || currentMap.difficulty || '普通';
-  if (mapEnemiesEl) mapEnemiesEl.textContent = String(currentMap.enemyCount ?? 6);
+  if (mapAuthorEl) {
+    mapAuthorEl.textContent = currentMap.author || currentMap.authorName || currentMap.creatorName || '未知';
+  }
+  if (mapDifficultyEl) {
+    mapDifficultyEl.textContent = DIFFICULTY_LABELS[currentMap.difficulty] || currentMap.difficulty || '普通';
+  }
+  if (mapEnemiesEl) {
+    mapEnemiesEl.textContent = String(currentMap.enemyCount ?? 6);
+  }
   updateAuthorActions();
 }
 
 function populateMapSelect() {
   if (!mapSelect) return;
-  const filterVal = difficultyFilter ? difficultyFilter.value : 'all';
+  const filterVal = difficultyFilter ? difficultyFilter.value : '';
   const filtered = filterVal && filterVal !== 'all'
-    ? mapsList.filter((m) => m.difficulty === filterVal)
+    ? mapsList.filter((m) => {
+        if (filterVal === 'medium') {
+          return m.difficulty === 'medium' || m.difficulty === 'normal';
+        }
+        return m.difficulty === filterVal;
+      })
     : mapsList;
 
   mapSelect.innerHTML = '';
@@ -200,20 +270,22 @@ async function loadScores() {
       const mapTd = document.createElement('td');
       const scoreTd = document.createElement('td');
       const timeTd = document.createElement('td');
+      const dateTd = document.createElement('td');
 
       rankTd.textContent = String(idx + 1);
-      userTd.textContent = item.username || item.playerName || '-';
+      userTd.textContent = item.playerName || item.username || '-';
       mapTd.textContent = item.mapName || item.mapId || '-';
       scoreTd.textContent = String(item.score ?? 0);
-      timeTd.textContent = `${item.timeSeconds ?? 0}s`;
+      timeTd.textContent = formatTime(item.timeSeconds ?? 0);
+      dateTd.textContent = item.createdAt ? String(item.createdAt).slice(0, 10) : '-';
 
-      tr.append(rankTd, userTd, mapTd, scoreTd, timeTd);
+      tr.append(rankTd, userTd, mapTd, scoreTd, timeTd, dateTd);
       scoreRowsEl.appendChild(tr);
     });
   } catch (_) {
     const tr = document.createElement('tr');
     const td = document.createElement('td');
-    td.colSpan = 5;
+    td.colSpan = 6;
     td.textContent = '無法載入排行榜';
     tr.appendChild(td);
     scoreRowsEl.appendChild(tr);
@@ -221,11 +293,12 @@ async function loadScores() {
 }
 
 function startGameplay(mapObj) {
-  closeResultDialog();
-  currentMap = mapObj || mapsList[0] || { id: null, name: '預設關卡', grid: DEFAULT_MAP, enemyCount: 6 };
+  closeAllDialogs();
+  lastResult = null;
+  currentMap = mapObj || mapsList[0] || { id: null, name: '預設關卡', difficulty: 'easy', grid: DEFAULT_MAP, enemyCount: 6 };
   if (levelNameEl) levelNameEl.textContent = currentMap.name || '預設關卡';
   showScreen('gameScreen');
-  engine.start(currentMap.grid || DEFAULT_MAP, currentMap.enemyCount ?? 6);
+  engine.start(currentMap.grid || DEFAULT_MAP, currentMap.enemyCount ?? 6, currentMap.difficulty || 'normal');
 }
 
 document.getElementById('startBtn')?.addEventListener('click', async () => {
@@ -259,9 +332,35 @@ document.getElementById('helpBtn')?.addEventListener('click', () => {
 document.querySelectorAll('[id$="BackBtn"]').forEach((btn) => {
   btn.addEventListener('click', () => {
     engine.stop();
-    closeResultDialog();
+    closeAllDialogs();
     showScreen('menuScreen');
   });
+});
+
+pauseBtn?.addEventListener('click', () => {
+  pauseBtn.blur();
+  engine.togglePause();
+});
+
+resumeBtn?.addEventListener('click', () => {
+  if (engine.running && engine.paused) {
+    engine.togglePause();
+  } else {
+    closeDialog(pauseDialog);
+  }
+});
+
+pauseDialog?.addEventListener('cancel', (e) => {
+  e.preventDefault();
+  if (engine.running && engine.paused) {
+    engine.togglePause();
+  } else {
+    closeDialog(pauseDialog);
+  }
+});
+
+retryBtn?.addEventListener('click', () => {
+  startGameplay(currentMap);
 });
 
 openLoginBtn?.addEventListener('click', () => {
@@ -282,7 +381,7 @@ loginForm?.addEventListener('submit', async (e) => {
   const email = document.getElementById('login-email')?.value.trim() || '';
   const password = document.getElementById('login-password')?.value || '';
   try {
-    await login({ email, password });
+    await login(email, password);
     await refreshUser();
     if (authSuccessEl) authSuccessEl.textContent = '登入成功';
     showScreen('menuScreen');
@@ -298,7 +397,8 @@ registerForm?.addEventListener('submit', async (e) => {
   const email = document.getElementById('register-email')?.value.trim() || '';
   const password = document.getElementById('register-password')?.value || '';
   try {
-    await register({ username, email, password });
+    await register(username, email, password);
+    await login(email, password);
     await refreshUser();
     if (authSuccessEl) authSuccessEl.textContent = '註冊成功';
     showScreen('menuScreen');
@@ -334,10 +434,13 @@ playMapBtn?.addEventListener('click', () => {
 
 deleteMapBtn?.addEventListener('click', async () => {
   if (!currentMap?.id) return;
+  if (!window.confirm(`確定要刪除關卡「${currentMap.name}」嗎？`)) return;
   try {
     await deleteMap(currentMap.id);
     await loadLevels();
-  } catch (_) {}
+  } catch (err) {
+    window.alert(err?.message || '刪除關卡失敗');
+  }
 });
 
 submitScoreBtn?.addEventListener('click', async () => {
@@ -345,26 +448,42 @@ submitScoreBtn?.addEventListener('click', async () => {
     if (resultMessageEl) resultMessageEl.textContent = '請先登入後再登錄成績';
     return;
   }
-  if (!currentMap?.id || !lastResult) {
-    if (resultMessageEl) resultMessageEl.textContent = '缺少關卡或結算資料';
+  if (!currentMap?.id) {
+    if (resultMessageEl) resultMessageEl.textContent = '目前為預設關卡，請選擇關卡後再登錄成績';
     return;
   }
+  if (!lastResult) {
+    if (resultMessageEl) resultMessageEl.textContent = '缺少結算資料';
+    return;
+  }
+
+  submitScoreBtn.disabled = true;
+  if (resultMessageEl) resultMessageEl.textContent = '送出中...';
   try {
     await submitScore({
       mapId: currentMap.id,
       score: lastResult.score,
       timeSeconds: lastResult.timeSeconds
     });
-    if (resultMessageEl) resultMessageEl.textContent = '成績已送出';
-    if (submitScoreBtn) submitScoreBtn.hidden = true;
+    if (recordBtnEl) recordBtnEl.textContent = '已登錄成績';
+    if (resultMessageEl) resultMessageEl.textContent = '成績已登錄至排行榜';
   } catch (err) {
+    submitScoreBtn.disabled = false;
     if (resultMessageEl) resultMessageEl.textContent = err?.message || '送出成績失敗';
   }
 });
 
 window.addEventListener('keydown', (e) => {
-  const isGameActive = screens.gameScreen && !screens.gameScreen.hidden && engine.running;
-  if (!isGameActive) return;
+  const isGameScreenOpen = screens.gameScreen && !screens.gameScreen.hidden;
+  if (!isGameScreenOpen || !engine.running) return;
+
+  if (e.code === 'Escape') {
+    e.preventDefault();
+    engine.togglePause();
+    return;
+  }
+
+  if (engine.paused) return;
 
   const intercepted = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
   if (intercepted.includes(e.code)) {
@@ -372,9 +491,6 @@ window.addEventListener('keydown', (e) => {
       e.preventDefault();
     }
     engine.setKey(e.code, true);
-  } else if (e.code === 'Escape') {
-    e.preventDefault();
-    engine.togglePause();
   }
 });
 

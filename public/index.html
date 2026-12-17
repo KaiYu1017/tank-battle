@@ -84,7 +84,6 @@
         <button id="scoresBtn"><svg><use href="#cup"/></svg>排行榜</button>
         <button id="helpBtn"><svg><use href="#help"/></svg>操作說明</button>
       </nav>
-      <footer><span><kbd>↑</kbd> <kbd>↓</kbd> 選擇</span><span><kbd>Enter</kbd> 確認</span><span><kbd>Esc</kbd> 返回</span></footer>
     </section>
 
     <section id="view-auth" class="page" hidden>
@@ -162,7 +161,7 @@
               <label>難度<select id="editorDifficulty"><option value="easy">簡單</option><option value="medium" selected>普通</option><option value="hard">困難</option></select></label>
               <label>敵人數量<input id="enemyCount" type="number" min="3" max="20" value="6" required></label>
             </div>
-            <div class="row"><button type="submit" class="primary" id="saveBtn">儲存</button><button type="button" id="loadBtn">載入</button></div>
+            <button type="submit" class="primary" id="saveBtn">儲存</button>
             <button type="button" id="new-map-btn">新增空白關卡</button>
             <small id="editorStatus" role="status">拖曳繪製，選空地可擦除</small>
             <button type="button" id="editorBackBtn">返回主選單</button>

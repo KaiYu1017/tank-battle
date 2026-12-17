@@ -314,16 +314,7 @@ function setupPreview() {
   message('展示模式 · 僅存一份本機草稿');
   bindMapEditor(() => maps.find(map => map.id === select.value), () => show('editor'));
   byId('edit-preview-btn').onclick = () => byId('editMapBtn').click();
-  byId('loadBtn').onclick = () => {
-    try {
-      const draft = localStorage.getItem(draftKey);
-      if (draft) loadMapForEdit({ ...JSON.parse(draft), _id: 'local-draft' });
-      else loadMapForEdit(maps[0]);
-      message(draft ? '已載入本機草稿' : '尚無草稿，已載入經典第一關');
-    } catch {
-      message('無法讀取本機草稿', 'error');
-    }
-  };
+  
 
   for (const tab of ['login', 'register']) {
     byId('open-' + tab + '-btn').onclick = () => {
