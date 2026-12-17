@@ -1,32 +1,6 @@
-﻿import { GameEngine, DEFAULT_MAP } from './game.js';
-
-let apiMod = {};
-try {
-  apiMod = await import('./api.js');
-} catch (_) {}
-
-let editorMod = {};
-try {
-  editorMod = await import('./editor.js');
-} catch (_) {}
-
-const {
-  register,
-  login,
-  logout,
-  getCurrentUser,
-  fetchMaps,
-  deleteMap,
-  fetchScores,
-  submitScore
-} = apiMod;
-
-const {
-  drawGrid,
-  bindMapEditor,
-  setAuthView,
-  setUserDisplay
-} = editorMod;
+import { GameEngine, DEFAULT_MAP } from './game.js';
+import { register, login, logout, getCurrentUser, fetchMaps, deleteMap, fetchScores, submitScore } from './api.js';
+import { drawGrid, bindMapEditor, setAuthView, setUserDisplay, resetEditor } from './editor.js';
 
 const screens = {
   menuScreen: document.getElementById('menuScreen'),
@@ -50,7 +24,8 @@ const openRegisterBtn = document.getElementById('open-register-btn');
 const loginForm = document.getElementById('login-form');
 const registerForm = document.getElementById('register-form');
 const logoutBtn = document.getElementById('logout-btn');
-const authMessageEl = document.getElementById('authMessage');
+const authErrorEl = document.getElementById('auth-error');
+const authSuccessEl = document.getElementById('auth-success');
 
 const difficultyFilter = document.getElementById('difficultyFilter');
 const mapSelect = document.getElementById('mapSelect');
@@ -73,13 +48,42 @@ let currentUser = null;
 let mapsList = [];
 let currentMap = null;
 let lastResult = null;
-let editorBound = false;
 
 const DIFFICULTY_LABELS = {
   easy: '簡單',
   medium: '普通',
   hard: '困難'
 };
+
+function openDialog() {
+  if (!resultDialog) return;
+  if (typeof resultDialog.showModal === 'function') {
+    if (!resultDialog.open) {
+      resultDialog.showModal();
+    }
+  } else {
+    resultDialog.hidden = false;
+  }
+}
+
+function closeResultDialog() {
+  if (!resultDialog) return;
+  if (typeof resultDialog.close === 'function') {
+    if (resultDialog.open) {
+      resultDialog.close();
+    }
+  } else {
+    resultDialog.hidden = true;
+  }
+  if (resultMessageEl) {
+    resultMessageEl.textContent = '';
+  }
+}
+
+function clearAuthMessages() {
+  if (authErrorEl) authErrorEl.textContent = '';
+  if (authSuccessEl) authSuccessEl.textContent = '';
+}
 
 const engine = new GameEngine(battlefield, {
   onHudUpdate({ lives, score, enemiesLeft, timeSeconds }) {
@@ -89,24 +93,24 @@ const engine = new GameEngine(battlefield, {
     if (gameTimeEl) gameTimeEl.textContent = String(timeSeconds);
   },
   onPauseChange(paused) {
-    if (paused && resultDialog) {
-      resultDialog.hidden = false;
+    if (paused) {
       if (resultMapNameEl) resultMapNameEl.textContent = currentMap?.name || '預設關卡';
       if (resultSummaryEl) resultSummaryEl.textContent = '遊戲已暫停';
       if (submitScoreBtn) submitScoreBtn.hidden = true;
+      openDialog();
+    } else {
+      closeResultDialog();
     }
   },
   onGameOver({ win, score, timeSeconds }) {
     lastResult = { win, score, timeSeconds };
-    if (resultDialog) {
-      resultDialog.hidden = false;
-      if (resultMapNameEl) resultMapNameEl.textContent = currentMap?.name || '預設關卡';
-      if (resultSummaryEl) {
-        resultSummaryEl.textContent = `${win ? '勝利' : '失敗'}｜得分：${score}｜時間：${timeSeconds}s`;
-      }
-      if (submitScoreBtn) submitScoreBtn.hidden = false;
-      if (resultMessageEl) resultMessageEl.textContent = '';
+    if (resultMapNameEl) resultMapNameEl.textContent = currentMap?.name || '預設關卡';
+    if (resultSummaryEl) {
+      resultSummaryEl.textContent = `${win ? '勝利' : '失敗'}｜得分：${score}｜時間：${timeSeconds}s`;
     }
+    if (submitScoreBtn) submitScoreBtn.hidden = false;
+    if (resultMessageEl) resultMessageEl.textContent = '';
+    openDialog();
   }
 });
 
@@ -118,28 +122,13 @@ function showScreen(name) {
   });
 }
 
-function closeResultDialog() {
-  if (resultDialog) {
-    resultDialog.hidden = true;
-  }
-  if (resultMessageEl) {
-    resultMessageEl.textContent = '';
-  }
-}
-
 async function refreshUser() {
-  if (typeof getCurrentUser === 'function') {
-    try {
-      currentUser = await getCurrentUser();
-    } catch (_) {
-      currentUser = null;
-    }
-  } else {
+  try {
+    currentUser = await getCurrentUser();
+  } catch (_) {
     currentUser = null;
   }
-  if (typeof setUserDisplay === 'function') {
-    setUserDisplay(currentUser?.username || '');
-  }
+  setUserDisplay(currentUser?.username || '');
   updateAuthorActions();
 }
 
@@ -152,7 +141,7 @@ function updateAuthorActions() {
 function renderMapDetail(map) {
   currentMap = map || null;
   if (!currentMap) {
-    if (mapPreview && typeof drawGrid === 'function') drawGrid(mapPreview, DEFAULT_MAP);
+    if (mapPreview) drawGrid(mapPreview, DEFAULT_MAP);
     if (mapAuthorEl) mapAuthorEl.textContent = '-';
     if (mapDifficultyEl) mapDifficultyEl.textContent = '-';
     if (mapEnemiesEl) mapEnemiesEl.textContent = '-';
@@ -160,7 +149,7 @@ function renderMapDetail(map) {
     return;
   }
 
-  if (mapPreview && typeof drawGrid === 'function') {
+  if (mapPreview) {
     drawGrid(mapPreview, currentMap.grid || DEFAULT_MAP);
   }
   if (mapAuthorEl) mapAuthorEl.textContent = currentMap.authorName || currentMap.creatorName || currentMap.creatorId || '未知';
@@ -189,14 +178,10 @@ function populateMapSelect() {
 }
 
 async function loadLevels() {
-  if (typeof fetchMaps === 'function') {
-    try {
-      const res = await fetchMaps();
-      mapsList = Array.isArray(res) ? res : Array.isArray(res?.maps) ? res.maps : [];
-    } catch (_) {
-      mapsList = [];
-    }
-  } else {
+  try {
+    const res = await fetchMaps();
+    mapsList = Array.isArray(res) ? res : Array.isArray(res?.maps) ? res.maps : [];
+  } catch (_) {
     mapsList = [];
   }
   populateMapSelect();
@@ -205,7 +190,6 @@ async function loadLevels() {
 async function loadScores() {
   if (!scoreRowsEl) return;
   scoreRowsEl.innerHTML = '';
-  if (typeof fetchScores !== 'function') return;
   try {
     const res = await fetchScores();
     const list = Array.isArray(res) ? res : Array.isArray(res?.scores) ? res.scores : [];
@@ -257,16 +241,10 @@ document.getElementById('levelsBtn')?.addEventListener('click', async () => {
 });
 
 document.getElementById('editorBtn')?.addEventListener('click', () => {
-  showScreen('editorScreen');
-  if (!editorBound && typeof bindMapEditor === 'function') {
-    bindMapEditor({
-      onSaved: async () => {
-        await loadLevels();
-        showScreen('levelsScreen');
-      }
-    });
-    editorBound = true;
+  if (typeof resetEditor === 'function') {
+    resetEditor();
   }
+  showScreen('editorScreen');
 });
 
 document.getElementById('scoresBtn')?.addEventListener('click', async () => {
@@ -287,58 +265,54 @@ document.querySelectorAll('[id$="BackBtn"]').forEach((btn) => {
 });
 
 openLoginBtn?.addEventListener('click', () => {
-  if (typeof setAuthView === 'function') setAuthView('login');
-  if (authMessageEl) authMessageEl.textContent = '';
+  setAuthView('login');
+  clearAuthMessages();
   showScreen('view-auth');
 });
 
 openRegisterBtn?.addEventListener('click', () => {
-  if (typeof setAuthView === 'function') setAuthView('register');
-  if (authMessageEl) authMessageEl.textContent = '';
+  setAuthView('register');
+  clearAuthMessages();
   showScreen('view-auth');
 });
 
 loginForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearAuthMessages();
   const email = document.getElementById('login-email')?.value.trim() || '';
   const password = document.getElementById('login-password')?.value || '';
-  if (typeof login !== 'function') return;
   try {
     await login({ email, password });
     await refreshUser();
-    if (authMessageEl) authMessageEl.textContent = '登入成功';
+    if (authSuccessEl) authSuccessEl.textContent = '登入成功';
     showScreen('menuScreen');
   } catch (err) {
-    if (authMessageEl) authMessageEl.textContent = err?.message || '登入失敗';
+    if (authErrorEl) authErrorEl.textContent = err?.message || '登入失敗';
   }
 });
 
 registerForm?.addEventListener('submit', async (e) => {
   e.preventDefault();
+  clearAuthMessages();
   const username = document.getElementById('register-username')?.value.trim() || '';
   const email = document.getElementById('register-email')?.value.trim() || '';
   const password = document.getElementById('register-password')?.value || '';
-  if (typeof register !== 'function') return;
   try {
     await register({ username, email, password });
     await refreshUser();
-    if (authMessageEl) authMessageEl.textContent = '註冊成功';
+    if (authSuccessEl) authSuccessEl.textContent = '註冊成功';
     showScreen('menuScreen');
   } catch (err) {
-    if (authMessageEl) authMessageEl.textContent = err?.message || '註冊失敗';
+    if (authErrorEl) authErrorEl.textContent = err?.message || '註冊失敗';
   }
 });
 
 logoutBtn?.addEventListener('click', async () => {
-  if (typeof logout === 'function') {
-    try {
-      await logout();
-    } catch (_) {}
-  }
+  try {
+    await logout();
+  } catch (_) {}
   currentUser = null;
-  if (typeof setUserDisplay === 'function') {
-    setUserDisplay('');
-  }
+  setUserDisplay('');
   updateAuthorActions();
   showScreen('menuScreen');
 });
@@ -358,23 +332,8 @@ playMapBtn?.addEventListener('click', () => {
   }
 });
 
-editMapBtn?.addEventListener('click', () => {
-  if (!currentMap) return;
-  showScreen('editorScreen');
-  if (!editorBound && typeof bindMapEditor === 'function') {
-    bindMapEditor({
-      map: currentMap,
-      onSaved: async () => {
-        await loadLevels();
-        showScreen('levelsScreen');
-      }
-    });
-    editorBound = true;
-  }
-});
-
 deleteMapBtn?.addEventListener('click', async () => {
-  if (!currentMap?.id || typeof deleteMap !== 'function') return;
+  if (!currentMap?.id) return;
   try {
     await deleteMap(currentMap.id);
     await loadLevels();
@@ -386,7 +345,7 @@ submitScoreBtn?.addEventListener('click', async () => {
     if (resultMessageEl) resultMessageEl.textContent = '請先登入後再登錄成績';
     return;
   }
-  if (!currentMap?.id || !lastResult || typeof submitScore !== 'function') {
+  if (!currentMap?.id || !lastResult) {
     if (resultMessageEl) resultMessageEl.textContent = '缺少關卡或結算資料';
     return;
   }
@@ -424,6 +383,7 @@ window.addEventListener('keyup', (e) => {
 });
 
 (async function init() {
+  bindMapEditor(() => currentMap, () => showScreen('editorScreen'));
   showScreen('menuScreen');
   await refreshUser();
   await loadLevels();

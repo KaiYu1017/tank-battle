@@ -1,4 +1,6 @@
-﻿export const GRID_SIZE = 13;
+import { Tank } from './tank.js';
+
+export const GRID_SIZE = 13;
 export const TILE_SIZE = 40;
 
 export const TILE = {
@@ -22,8 +24,8 @@ export const DEFAULT_MAP = [
   [0, 1, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0],
   [0, 1, 0, 1, 4, 1, 0, 1, 4, 1, 0, 1, 0],
   [0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0],
-  [0, 1, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 0],
-  [0, 0, 0, 0, 1, 9, 1, 0, 0, 0, 0, 0, 0]
+  [0, 1, 1, 0, 0, 1, 1, 1, 0, 0, 1, 1, 0],
+  [0, 0, 0, 0, 0, 1, 9, 1, 0, 0, 0, 0, 0]
 ];
 
 const DIRS = {
@@ -32,64 +34,6 @@ const DIRS = {
   left: { dx: -1, dy: 0 },
   right: { dx: 1, dy: 0 }
 };
-
-class FallbackBullet {
-  constructor({ x, y, dir, speed = 6, fromPlayer = false }) {
-    this.x = x;
-    this.y = y;
-    this.dir = dir;
-    this.speed = speed;
-    this.size = 6;
-    this.fromPlayer = fromPlayer;
-  }
-
-  update() {
-    const step = DIRS[this.dir] || DIRS.up;
-    this.x += step.dx * this.speed;
-    this.y += step.dy * this.speed;
-  }
-}
-
-class FallbackTank {
-  constructor({ x, y, size = 36, speed = 2, dir = 'up', isPlayer = false }) {
-    this.x = x;
-    this.y = y;
-    this.size = size;
-    this.speed = speed;
-    this.dir = dir;
-    this.isPlayer = isPlayer;
-    this.cooldown = 0;
-  }
-
-  tick() {
-    if (this.cooldown > 0) {
-      this.cooldown -= 1;
-    }
-  }
-
-  shoot() {
-    if (this.cooldown > 0) return null;
-    this.cooldown = this.isPlayer ? 18 : 45;
-    const step = DIRS[this.dir] || DIRS.up;
-    const bx = this.x + this.size / 2 - 3 + step.dx * (this.size / 2 + 4);
-    const by = this.y + this.size / 2 - 3 + step.dy * (this.size / 2 + 4);
-    return new FallbackBullet({
-      x: bx,
-      y: by,
-      dir: this.dir,
-      speed: this.isPlayer ? 7 : 5,
-      fromPlayer: this.isPlayer
-    });
-  }
-}
-
-let TankClass = FallbackTank;
-try {
-  const tankMod = await import('./tank.js');
-  if (tankMod?.Tank) {
-    TankClass = tankMod.Tank;
-  }
-} catch (_) {}
 
 export class GameEngine {
   constructor(container, callbacks = {}) {
@@ -191,7 +135,7 @@ export class GameEngine {
   spawnPlayer() {
     const x = 4 * TILE_SIZE;
     const y = 12 * TILE_SIZE;
-    this.player = new TankClass({
+    this.player = new Tank({
       x,
       y,
       size: TILE_SIZE - 4,
@@ -201,22 +145,43 @@ export class GameEngine {
     });
   }
 
+  isSpawnOccupied(x, y, size) {
+    const candidates = [];
+    if (this.player) candidates.push(this.player);
+    for (const enemy of this.enemies) {
+      candidates.push(enemy);
+    }
+    for (const tank of candidates) {
+      const tSize = tank.size || TILE_SIZE - 4;
+      if (x < tank.x + tSize && x + size > tank.x && y < tank.y + tSize && y + size > tank.y) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   spawnEnemy() {
     if (this.enemyQueue <= 0 || this.enemies.length >= 4) return;
-    const col = this.spawnCols[this.spawnIndex % this.spawnCols.length];
-    this.spawnIndex += 1;
-    const x = col * TILE_SIZE;
-    const y = 0;
-    const enemy = new TankClass({
-      x,
-      y,
-      size: TILE_SIZE - 4,
-      speed: 1.5,
-      dir: 'down',
-      isPlayer: false
-    });
-    this.enemies.push(enemy);
-    this.enemyQueue -= 1;
+    const size = TILE_SIZE - 4;
+    for (let i = 0; i < this.spawnCols.length; i += 1) {
+      const col = this.spawnCols[(this.spawnIndex + i) % this.spawnCols.length];
+      const x = col * TILE_SIZE;
+      const y = 0;
+      if (!this.collidesWithGrid(x, y, size, true) && !this.isSpawnOccupied(x, y, size)) {
+        this.spawnIndex = (this.spawnIndex + i + 1) % this.spawnCols.length;
+        const enemy = new Tank({
+          x,
+          y,
+          size,
+          speed: 1.5,
+          dir: 'down',
+          isPlayer: false
+        });
+        this.enemies.push(enemy);
+        this.enemyQueue -= 1;
+        return;
+      }
+    }
   }
 
   loop() {
@@ -241,14 +206,12 @@ export class GameEngine {
 
     this.handlePlayerInput();
 
-    if (this.player && typeof this.player.tick === 'function') {
+    if (this.player) {
       this.player.tick();
     }
 
     for (const enemy of this.enemies) {
-      if (typeof enemy.tick === 'function') {
-        enemy.tick();
-      }
+      enemy.tick();
       this.updateEnemyAi(enemy);
     }
 
@@ -314,7 +277,7 @@ export class GameEngine {
   }
 
   fireTank(tank) {
-    const bullet = typeof tank.shoot === 'function' ? tank.shoot() : null;
+    const bullet = tank.shoot();
     if (bullet) {
       this.bullets.push(bullet);
     }
@@ -358,9 +321,7 @@ export class GameEngine {
   updateBullets() {
     const nextBullets = [];
     for (const b of this.bullets) {
-      if (typeof b.update === 'function') {
-        b.update();
-      }
+      b.update();
       const bSize = b.size || 6;
       if (b.x < 0 || b.y < 0 || b.x + bSize > this.canvas.width || b.y + bSize > this.canvas.height) {
         continue;
