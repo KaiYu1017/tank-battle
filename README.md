@@ -4,7 +4,7 @@
 
 ## 線上展示
 
-- **Demo 網址**：<填入 Render 部署網址>
+- **Demo 網址**：https://tank-battle-sby1.onrender.com/
 
 ## 主要功能
 
